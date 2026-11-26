@@ -173,9 +173,11 @@ di `install.sh`), in `audio.py` / `gui_audio.py`, da utente, senza password.
   `power-source.sh`. L'helper resta senza argomenti liberi.
 - Il tetto di temperatura lo applica `macbookpro14-3-cpu-limit` (`config/power/cpu-limit.py`, root, ogni 2 s): sopra
   il tetto abbassa `max_perf_pct` (fino al 30 %), 5 °C sotto lo rialza piano.
-- Il limite FPS è MangoHud (layer Vulkan, HUD nascosto) attivato per tutta la sessione da
-  `/etc/environment.d/90-macbookpro14-3-mangohud.conf`; il limite sta in `/etc/macbookpro14-3/mangohud.conf`, che
-  `power-source.sh` riscrive a ogni cambio di alimentazione e che MangoHud rilegge da solo nei giochi già aperti.
+- Il limite FPS è MangoHud (HUD nascosto) solo nei giochi avviati con `mangohud <gioco>` (Steam: `mangohud %command%`).
+  Non è più globale dal 26/11/2026: `MANGOHUD=1` per tutta la sessione faceva crollare hype. La sessione riceve solo
+  `MANGOHUD_CONFIGFILE` da `/etc/environment.d/90-macbookpro14-3-mangohud.conf`; il limite sta in
+  `/etc/macbookpro14-3/mangohud.conf`, che `power-source.sh` riscrive a ogni cambio di alimentazione e che MangoHud
+  rilegge da solo nei giochi già aperti. La scheda GPU avvisa se è rimasta la versione globale.
 
 ## GPU (scheda GPU)
 

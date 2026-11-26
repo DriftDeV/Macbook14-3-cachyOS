@@ -95,8 +95,8 @@ if [ -w "$rapl/constraint_0_power_limit_uw" ] && [ "$(cat "$rapl/constraint_0_na
     fi
 fi
 
-# --- Limite FPS (MangoHud, /etc/environment.d/90-macbookpro14-3-mangohud.conf): i giochi Vulkan già aperti
-# rileggono il file da soli; 0 = nessun limite -------------------------------------------------------------
+# --- Limite FPS (MangoHud, solo i giochi avviati con `mangohud`; il file arriva da MANGOHUD_CONFIGFILE): i giochi già
+# aperti rileggono il file da soli; 0 = nessun limite -------------------------------------------------------------
 fps="$(num "$(get FPS_LIMIT)" 0)"
 if [ -d "$(dirname "$MANGO")" ]; then
     # riscritto solo se cambia: ogni scrittura fa rileggere il file a tutti i processi con MangoHud

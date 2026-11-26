@@ -188,6 +188,9 @@ personalizzata con kext signing disattivato). L'utente scrive in italiano: rispo
   Guardia del firmware T1 a ogni avvio. Dettagli in `docs/t1-firmware.md`. Le note sotto su p3/p6/`prepare.sh` sono storiche.
 - **MangoHud mai dentro KWin [F]**: lo faceva crollare (desktop chiuso quando cambiava l'alimentazione). Drop-in utente
   `UnsetEnvironment` per `plasma-kwin_wayland` e `plasma-login-kwin_wayland` (`docs/power.md`).
+- **MangoHud mai globale [F] (26/11/2026)**: `MANGOHUD=1` in environment.d faceva crollare hype (Qt Multimedia/FFmpeg
+  in `vkCreateDevice`). environment.d esporta solo `MANGOHUD_CONFIGFILE`; i giochi usano `mangohud <gioco>` /
+  `mangohud %command%`. Non rimettere `MANGOHUD=1` per tutta la sessione.
 - Lezione: il README era finito vuoto in `ffe762e` per uno script con `open(p,'w').write(open(p).read())` (apre in
   scrittura, cioè azzera, prima di leggere). Controlla `wc -c README.md` prima di committare.
 

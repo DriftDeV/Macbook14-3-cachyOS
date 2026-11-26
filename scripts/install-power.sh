@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Impostazioni energetiche per alimentazione sul MacBookPro14,3 (/etc/macbookpro14-3/power.conf, chiavi AC_* e
 # BATTERY_*): Radeon, turbo, frequenza massima, profilo, limite di potenza e tetto di temperatura della CPU, limite FPS
-# (MangoHud). Predefinito: a batteria Radeon al minimo, CPU senza turbo, giochi a 60 FPS; con l'alimentatore piena
-# potenza. Cambia da solo al collegamento/scollegamento, all'avvio e dopo lo sleep; si regola da MacBook Manager
-# (schede CPU e GPU). Vedi docs/power.md.
+# (MangoHud, solo per i giochi avviati con `mangohud`). Predefinito: a batteria Radeon al minimo, CPU senza turbo,
+# giochi a 60 FPS; con l'alimentatore piena potenza. Cambia da solo al collegamento/scollegamento, all'avvio e dopo
+# lo sleep; si regola da MacBook Manager (schede CPU e GPU). Vedi docs/power.md.
 #   sudo scripts/install-power.sh            installa e applica subito
 #   sudo scripts/install-power.sh --dry-run  mostra soltanto
 #   sudo scripts/install-power.sh --undo     rimuove e torna ai valori di default
@@ -68,13 +68,17 @@ else
     install_file 644 "$REPO_DIR/config/power/power.conf" "$CONF"
 fi
 
-log "Limite FPS a batteria: MangoHud (layer Vulkan, HUD nascosto)"
+log "Limite FPS a batteria: MangoHud (HUD nascosto) per i giochi avviati con mangohud, non globale"
 pk=(mangohud)
 grep -q '^\[multilib\]' /etc/pacman.conf && pk+=(lib32-mangohud)   # giochi Vulkan a 32 bit
 run pacman -S --needed --noconfirm "${pk[@]}"
 [ -e "$MANGO" ] || run sh -c "printf 'no_display\nfps_limit=0\n' > '$MANGO'"
+# Solo MANGOHUD_CONFIGFILE, niente MANGOHUD=1: il layer implicito in tutte le app faceva crollare chi crea un device
+# Vulkan senza finestra (hype, Qt Multimedia + FFmpeg, 26/11/2026). La versione vecchia, globale, viene sostituita e la
+# sua copia .bak tolta (environment.d legge solo i *.conf, ma non serve tenerla).
 install_file 644 "$REPO_DIR/config/power/90-macbookpro14-3-mangohud.conf" "$ENVD"
-# ...ma non dentro KWin (sessione e schermata di login): lì MangoHud lo faceva crollare
+run rm -f "$ENVD.bak"
+# E mai dentro KWin (sessione e schermata di login), nemmeno se qualcuno esporta MANGOHUD=1: lì lo faceva crollare
 # Solo KDE Plasma (CachyOS): su Hyprland/Omarchy non c'è KWin.
 if [ "$(desktop_kind)" = kde ]; then
     for d in $KWIN_DROPINS; do install_file 644 "$REPO_DIR/cachyos/kde/$NOMANGO" "$d/$NOMANGO"; done
@@ -97,4 +101,5 @@ run systemctl enable macbookpro14-3-cpu-limit.service
 run systemctl restart macbookpro14-3-cpu-limit.service
 run "$BIN"
 ok "Impostazioni energetiche attive. Controllo: journalctl -t macbookpro14-3-power"
-echo "Il limite FPS vale dalla prossima sessione (esci e rientra): MangoHud si carica con l'ambiente del login."
+echo "Limite FPS: avvia i giochi con 'mangohud <gioco>' (Steam: opzioni di avvio 'mangohud %command%')."
+echo "Vale dalla prossima sessione (esci e rientra), che non avrà più MangoHud in tutte le app."

@@ -30,8 +30,8 @@ SETTINGS = [
      "abbassa la frequenza massima, e la rialza quando la CPU scende di 5 °C. Il firmware interviene comunque a 100 °C.",
      [("0", "nessuno"), ("95", "95 °C"), ("90", "90 °C"), ("85", "85 °C"), ("80", "80 °C"), ("75", "75 °C")],
      {"AC": "0", "BATTERY": "0"}, ("AC", "BATTERY")),
-    ("FPS_LIMIT", "gpu", "Limite FPS", "Tetto ai fotogrammi al secondo dei giochi e delle app Vulkan (MangoHud, senza "
-     "HUD). I giochi aperti si adeguano subito quando colleghi o stacchi l'alimentatore. Non vale per le app OpenGL.",
+    ("FPS_LIMIT", "gpu", "Limite FPS", "Tetto ai fotogrammi al secondo dei giochi avviati con mangohud (Steam: "
+     "mangohud %command%; HUD nascosto). I giochi aperti si adeguano subito quando colleghi o stacchi l'alimentatore.",
      [("0", "nessun limite"), ("120", "120 FPS"), ("90", "90 FPS"), ("60", "60 FPS"), ("30", "30 FPS")],
      {"AC": "0", "BATTERY": "60"}, ("AC", "BATTERY")),
     ("RADEON_MODE", "gpu", "Radeon", "Con l'alimentatore è sempre automatica con il profilo giochi. A batteria: clock al "
@@ -117,7 +117,8 @@ def cpu_now():
 
 
 def fps_now():
-    """Limite FPS scritto per MangoHud adesso (0 = nessuno) e se l'ambiente della sessione lo carica."""
+    """Limite FPS scritto per MangoHud adesso (0 = nessuno), se la sessione vede il file e se è rimasta la versione
+    vecchia che caricava MangoHud in tutte le app (MANGOHUD=1 globale)."""
     import os
     lim = None
     try:
@@ -127,5 +128,11 @@ def fps_now():
                     lim = int(ln.split("=", 1)[1])
     except (OSError, ValueError):
         pass
-    return {"limit": lim, "session": os.environ.get("MANGOHUD") == "1",
-            "installed": os.path.exists("/etc/environment.d/90-macbookpro14-3-mangohud.conf")}
+    envd = "/etc/environment.d/90-macbookpro14-3-mangohud.conf"
+    try:
+        with open(envd) as f:
+            old = any(ln.strip() == "MANGOHUD=1" for ln in f)
+    except OSError:
+        old = False
+    return {"limit": lim, "session": os.environ.get("MANGOHUD_CONFIGFILE") == "/etc/macbookpro14-3/mangohud.conf",
+            "installed": os.path.exists(envd), "global": old or os.environ.get("MANGOHUD") == "1"}

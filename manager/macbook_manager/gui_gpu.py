@@ -213,11 +213,14 @@ class GpuTab(QWidget):
                   "<code>sudo scripts/install-power.sh</code>.")
         else:
             ft = "Limite adesso: <b>%s</b>." % ("nessuno" if not f["limit"] else "%d FPS" % f["limit"])
-            if not f["session"]:
-                ft += (" " + "<span style='color:" + T.c("warn") + "'>Questa sessione è partita prima dell'installazione: esci e rientra "
-                       "perché le app carichino MangoHud.</span>")
-            ft += (" Vale per giochi e app Vulkan (anche Proton/DXVK); le app OpenGL non sono limitate. "
-                   "I giochi di Steam: attivo se Steam è partito da questa sessione.")
+            if f.get("global"):
+                ft += (" " + "<span style='color:" + T.c("warn") + "'>MangoHud è ancora caricato in tutte le app (versione "
+                       "vecchia): <code>sudo scripts/install-power.sh</code>, poi esci e rientra.</span>")
+            elif not f["session"]:
+                ft += (" " + "<span style='color:" + T.c("warn") + "'>Questa sessione è partita prima dell'installazione: "
+                       "esci e rientra.</span>")
+            ft += (" Vale per i giochi avviati con <code>mangohud &lt;gioco&gt;</code> (Steam: opzioni di avvio "
+                   "<code>mangohud %command%</code>), Vulkan e OpenGL; le altre app non caricano MangoHud.")
         self.fps.setText(ft)
         if not self.loaded_apps:
             self._load_apps()

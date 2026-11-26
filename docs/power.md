@@ -78,7 +78,8 @@ Verifiche:
 - RAPL `intel-rapl:0` PL1 e PL2 scrivibili (il firmware lascia PL1 a 100 W, PL2 a 125 W; non bloccati);
   `max_perf_pct` scrivibile; `energy_uj` leggibile solo da root.
 - Il firmware ha limitato la CPU per il calore 2457 volte in un pomeriggio di gioco (`package_throttle_count`), a 99 °C.
-- MangoHud 0.8.4 (layer Vulkan implicito con `MANGOHUD=1`, config in `MANGOHUD_CONFIGFILE`): vkcube 600 fotogrammi
+- MangoHud 0.8.4 (layer Vulkan implicito con `MANGOHUD=1`, config in `MANGOHUD_CONFIGFILE`; dal 26/11 solo per i
+  giochi avviati con `mangohud`, vedi sotto): vkcube 600 fotogrammi
   in 0,6 s senza limite; con `fps_limit=30`, 300 fotogrammi in 10,5 s; passando da 300 a 30 con vkcube in esecuzione il
   limite cambia subito (il file viene riletto). Le app OpenGL non sono coperte.
 - Dopo l'installazione: `macbookpro14-3-cpu-limit` attivo, 20 W di package con un gioco aperto, `mangohud.conf`
@@ -90,6 +91,13 @@ Verifiche:
   Rimedio: drop-in `UnsetEnvironment=MANGOHUD MANGOHUD_CONFIGFILE` per `plasma-kwin_wayland.service` e
   `plasma-login-kwin_wayland.service` (`config/systemd/user/90-macbookpro14-3-no-mangohud.conf`, da `install-power.sh`),
   e `mangohud.conf` riscritto solo se cambia. Le app lanciate dal desktop non sono figlie di KWin: il limite resta [I].
+- **MangoHud non più globale [F] (26/11/2026)**: con `MANGOHUD=1` in `/etc/environment.d` il layer entrava in ogni
+  app Vulkan. `hype open` (Qt Multimedia → FFmpeg `av_hwdevice_ctx_create` → `vkCreateDevice`) crollava all'avvio
+  con SIGSEGV dentro `libMangoHud.so`, 3 volte su 3 (11:28, 11:29, 11:52). Ora `90-macbookpro14-3-mangohud.conf`
+  esporta solo `MANGOHUD_CONFIGFILE`, che da solo non carica nulla; i giochi si avviano con `mangohud <gioco>`
+  (Steam: opzioni di avvio `mangohud %command%`) e leggono lo stesso file del limite. Il lanciatore `mangohud` 0.8.4
+  precarica anche `libMangoHud_shim.so`, quindi dovrebbe coprire anche OpenGL [NV]. Serve un nuovo accesso dopo
+  `install-power.sh`. Il drop-in di KWin resta come difesa.
 [NV]: limite FPS reale in un gioco a batteria (serve un nuovo accesso perché le app carichino MangoHud), tetto di
 temperatura sotto carico, consumo con la Radeon in `low`, giochi di Steam dentro il contenitore di Steam Runtime.
 
