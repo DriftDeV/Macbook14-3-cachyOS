@@ -13,6 +13,9 @@ from . import LIBDIR, status
 _webcam = lambda: status.user_unit_active("macbookpro14-3-webcam.service")  # noqa: E731
 
 TBMODE = "/usr/local/bin/touchbar-mode"
+# Schermata di blocco con impronta: KDE (kde-fingerprint) oppure Omarchy (omarchy-apply-lock), vedi touchid-pam.
+LOCK_BACKEND = ("/usr/lib/pam.d/kde-fingerprint" if os.path.exists("/usr/lib/pam.d/kde-fingerprint")
+                else "/usr/bin/omarchy-apply-lock")
 POWER_APPLY = [LIBDIR + "/power-source.sh"]
 TIDPAM = "/usr/local/bin/touchid-pam"
 GPUCTL = LIBDIR + "/gpu-control.sh"
@@ -93,15 +96,19 @@ ACTIONS = [
     dict(id="touchid-list", group="Touch ID", label="Impronte registrate", root=False,
          steps=[["fprintd-list", "@USER@"]], needs=[TIDPAM, "/usr/bin/fprintd-list"]),
     dict(id="touchid-lock-on", group="Touch ID", label="Impronta nella schermata di blocco", root=True,
-         steps=[[TIDPAM, "lockscreen", "on"]], needs=[TIDPAM, "/usr/lib/pam.d/kde-fingerprint"], active=lambda: status.touchid_lockscreen_on(),
+         steps=[[TIDPAM, "lockscreen", "on"]], needs=[TIDPAM, LOCK_BACKEND], active=lambda: status.touchid_lockscreen_on(),
          confirm="Ogni sblocco con l'impronta consuma un'attivazione del relay: dopo ~68 in un avvio Touch ID si blocca "
                  "fino a uno spegnimento completo (T1Bridge issue #14). La password resta sempre valida. Attivare?"),
     dict(id="touchid-lock-off", group="Touch ID", label="Schermata di blocco solo con password", root=True,
-         steps=[[TIDPAM, "lockscreen", "off"]], needs=[TIDPAM, "/usr/lib/pam.d/kde-fingerprint"], active=lambda: not status.touchid_lockscreen_on()),
+         steps=[[TIDPAM, "lockscreen", "off"]], needs=[TIDPAM, LOCK_BACKEND], active=lambda: not status.touchid_lockscreen_on()),
     dict(id="touchid-sudo-on", group="Touch ID", label="Impronta per sudo", root=True,
          steps=[[TIDPAM, "sudo", "on"]], needs=[TIDPAM], active=lambda: status.touchid_sudo_on()),
     dict(id="touchid-sudo-off", group="Touch ID", label="sudo solo con password", root=True,
          steps=[[TIDPAM, "sudo", "off"]], needs=[TIDPAM], active=lambda: not status.touchid_sudo_on()),
+    dict(id="touchid-polkit-on", group="Touch ID", label="Impronta per run0/pkexec (polkit)", root=True,
+         steps=[[TIDPAM, "polkit", "on"]], needs=[TIDPAM, "/usr/lib/pam.d/polkit-1"], active=lambda: status.touchid_polkit_on()),
+    dict(id="touchid-polkit-off", group="Touch ID", label="run0/pkexec solo con password", root=True,
+         steps=[[TIDPAM, "polkit", "off"]], needs=[TIDPAM, "/usr/lib/pam.d/polkit-1"], active=lambda: not status.touchid_polkit_on()),
     # Sospensione
     dict(id="sleep-deep", group="Sospensione", label="S3 (deep): Mac freddo a coperchio chiuso", root=True,
          steps=[["systemctl", "enable", "--now", "macbookpro14-3-sleep-mode.service"]],

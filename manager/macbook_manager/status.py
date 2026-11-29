@@ -370,12 +370,29 @@ PAM_MARKS = ("# macbookpro14-3 touchid-pam", "scripts/install-touchid.sh")
 RELAY_LIMIT = 68  # blocco osservato da due tester (T1Bridge issue #14), si recupera solo con lo spegnimento completo
 
 
+OMARCHY_LOCK_PAM = "/etc/pam.d/omarchy-lock-fingerprint"
+
+
+def _kde_lock():
+    return os.path.exists("/usr/lib/pam.d/kde-fingerprint") or os.path.exists("/etc/pam.d/kde-fingerprint")
+
+
+def _omarchy_lock():
+    return not _kde_lock() and os.path.exists("/usr/bin/omarchy-apply-lock")
+
+
 def touchid_lockscreen_on():
+    if _omarchy_lock():  # blocco della shell di Omarchy: impronta se esiste il suo file PAM
+        return os.path.exists(OMARCHY_LOCK_PAM)
     return not any(m in (_read("/etc/pam.d/kde-fingerprint", "") or "") for m in PAM_MARKS)
 
 
 def touchid_sudo_on():
     return PAM_MARKS[0] in (_read("/etc/pam.d/sudo", "") or "")
+
+
+def touchid_polkit_on():
+    return PAM_MARKS[0] in (_read("/etc/pam.d/polkit-1", "") or "")
 
 
 def relay_activations():
@@ -413,13 +430,15 @@ def touchid():
                            "/usr/local/lib/macbookpro14-3/t1-guard.sh status"))
     except (OSError, ValueError):
         pass
-    if os.path.exists("/usr/lib/pam.d/kde-fingerprint"):
+    if os.path.exists("/usr/lib/pam.d/kde-fingerprint") or _omarchy_lock():
         items.append(_item("Touch ID", "tid-lock", "Schermata di blocco", "impronta attiva" if touchid_lockscreen_on()
                            else "solo password", INFO, "Ogni sblocco con l'impronta consuma un'attivazione del relay."))
     else:
         items.append(_item("Touch ID", "tid-lock", "Schermata di blocco", "regolata da hyprlock (auth:fingerprint)", INFO,
                            "Su Hyprland/Omarchy l'impronta del blocco schermo si regola in ~/.config/hypr/hyprlock.conf."))
     items.append(_item("Touch ID", "tid-sudo", "sudo", "impronta o password" if touchid_sudo_on() else "solo password", INFO))
+    items.append(_item("Touch ID", "tid-polkit", "run0, pkexec (polkit)",
+                       "impronta o password" if touchid_polkit_on() else "solo password", INFO))
     return items
 
 

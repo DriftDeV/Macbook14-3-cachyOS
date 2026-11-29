@@ -84,6 +84,27 @@ Con `scripts/install-touchid.sh`, kernel `7.3.5-2-cachyos` (clang), KDE Plasma 6
 | Registrazione da KDE | Impostazioni di sistema → Utenti ha il supporto impronte (fprintd) [I: parole chiave di `kcm_users`]; usata dall'utente per un secondo dito [NV: da confermare] |
 | Ogni riconoscimento | ferma e riavvia il relay (journal): conta per il limite di ~68 per avvio (#14), mostrato da MacBook Manager |
 
+**Su Omarchy dopo la reinstallazione (26/11/2026) [F]**: `/var/lib/t1bridge` riparte vuota e, se durante `install.sh`
+la Touch Bar non era ancora in modalità display, l'import automatico non scatta (`install-touchid.sh status`: "dati
+Apple importati: no"). Senza import `fprintd-enroll` dà solo `enroll-unknown-error` (fprintd: "fingerprint operation
+failed", il broker non scrive niente). Dopo `run0 --setenv=SUDO_USER=$USER scripts/install-touchid.sh import` (dal
+backup `/var/backups/macbookpro14-3/EFI-APPLE-*`): primo enrollment "prepare device keybag failed", secondo riuscito
+(6 passaggi); il primo `fprintd-verify` `verify-unknown-error` (il relay della keybag ripartiva nello stesso secondo),
+il secondo `verify-match`. Su Hyprland si usa `run0`: `sudo` è bloccato nel pannello Terminale di Claude.
+Schermata di blocco di Omarchy 4.5 (plugin `lock` della sua shell, hyprlock non installato): l'impronta c'è se esiste
+`/etc/pam.d/omarchy-lock-fingerprint` (`auth required pam_fprintd.so`), che `omarchy-apply-lock` crea quando
+`fprintd-list` mostra un dito. `touchid-pam lockscreen on|off` ora lo gestisce (on = `omarchy-apply-lock`, off = toglie
+il file; un aggiornamento di Omarchy può rimetterlo). `omarchy-apply-lock` installa anche l'hook
+`/usr/lib/systemd/system-sleep/fprintd-resume` (`try-restart fprintd` al risveglio) e `TimeoutStopSec=3s` per fprintd:
+attivati il 26/11/2026; sblocco con l'impronta e convivenza con il nostro hook di sospensione della Touch Bar: [NV].
+**polkit (run0, pkexec) [F] (26/11/2026)**: `run0` non passa da `/etc/pam.d/sudo` ma da polkit (servizio PAM
+`polkit-1`, helper `polkit-agent-helper@` attivato via socket: `PrivateNetwork=yes` ma D-Bus di sistema raggiungibile).
+`touchid-pam polkit on` scrive `/etc/pam.d/polkit-1` (copia di `/usr/lib/pam.d/polkit-1` con `pam_fprintd.so sufficient
+max-tries=1 timeout=10` e prima il cancello `pam_exec omarchy-hw-laptop-closed` che col coperchio chiuso salta l'impronta);
+`off` lo toglie. Provato: dopo `pkcheck --revoke-temp` (polkit tiene l'autorizzazione di run0 per qualche minuto),
+`run0 echo` autorizzato con il dito in 4 s, agente `hyprpolkitagent`. Nel journal a ogni richiesta
+`pam_exec(polkit-1:auth): … omarchy-hw-laptop-closed failed: exit code 1` = coperchio aperto, è normale.
+
 Ancora da provare [NV]: riavvio di Linux con le impronte salvate; **spegnimento → macOS (Touch ID di macOS intatto?
 quante dita?) → ritorno a Linux**; un giorno intero di uso con la schermata di blocco (limite #14).
 

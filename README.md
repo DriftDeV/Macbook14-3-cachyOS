@@ -176,9 +176,12 @@ all'accensione. Da qui in poi la guardia installata da `install.sh` lo controlla
 - Aggiornamenti con `omarchy update` (non `pacman -Syu`). Il kernel è `linux-omarchy`: i driver si compilano lo stesso.
   Con `linux-omarchy` 7.2 la sospensione resta `s2idle`: la vera sospensione (S3) si attiva da sola dal kernel 7.3.
 - Impronte: **non** usare il menu di Omarchy *Setup > Security > Fingerprint*, che installerebbe il `fprintd` normale
-  al posto di quello per il T1. Registra con MacBook Manager > Azioni > *Registra un'impronta* (o `fprintd-enroll`).
-  Per `sudo`: `run0 touchid-pam sudo on`. Nella schermata di blocco (hyprlock) l'impronta si regola in
-  `~/.config/hypr/hyprlock.conf` (sezione `auth`, `fingerprint`).
+  al posto di quello per il T1. Dopo una reinstallazione, prima di registrare: `run0 --setenv=SUDO_USER=$USER
+  scripts/install-touchid.sh import` (dati di fabbrica del sensore; senza, `fprintd-enroll` dà `enroll-unknown-error`).
+  Registra con MacBook Manager > Azioni > *Registra un'impronta* (o `fprintd-enroll`; il primo tentativo fallisce con
+  "prepare device keybag failed", il secondo riesce). Per `sudo` e per la schermata di blocco di Omarchy (quella della
+  sua shell, non hyprlock): `run0 touchid-pam sudo on` e `run0 touchid-pam lockscreen on`; per `run0`/`pkexec`, che
+  passano da polkit e non da sudo: `run0 touchid-pam polkit on` (tutti anche dal manager).
 - Il 14,3 non è nell'elenco dei Mac di Omarchy: se l'installatore mette il driver proprietario `wl`, il passo `wifi` lo
   segnala. Questa repo usa `brcmfmac`, l'unico provato a 5 GHz.
 - Nel terminale di alcune app (per esempio il pannello Terminale di Claude Desktop) `sudo` è bloccato
