@@ -6,7 +6,7 @@ jobs:
   shell:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Elenco degli script
         run: |
           git ls-files | while read -r f; do
@@ -26,7 +26,7 @@ jobs:
   macos-bash32:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Sintassi con /bin/bash 3.2
         run: |
           /bin/bash --version | head -1
@@ -41,8 +41,8 @@ jobs:
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Compilazione di tutti i file Python
@@ -68,7 +68,7 @@ jobs:
     steps:
       - name: Dipendenze
         run: pacman -Syu --noconfirm --needed base-devel git rust cairo librsvg pango libinput ttf-dejavu noto-fonts-cjk
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compilazione
         working-directory: omarchy/omabar
         run: cargo build --release --locked
@@ -81,7 +81,7 @@ jobs:
           ./target/release/omabar check config.toml
           ./target/release/omabar preview preview.png --config config.toml --media "恋愛サーキュレーション|Artista"
           ./target/release/omabar preview preview-lock.png --config config.toml --locked --media "Titolo|Artista"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: omabar-anteprima
           path: omarchy/omabar/preview*.png
@@ -98,7 +98,7 @@ jobs:
     steps:
       - name: Dipendenze
         run: pacman -Syu --noconfirm --needed base-devel git dkms patch curl ${{ matrix.kernel }}-headers
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Compilazione dei driver
         run: bash .github/scripts/build-drivers.sh
 
@@ -107,7 +107,7 @@ jobs:
   opencore:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: OpenCorePkg fissato (SHA-256)
         run: |
           . config/sources.conf
@@ -127,7 +127,7 @@ jobs:
     steps:
       - name: Dipendenze
         run: pacman -Syu --noconfirm --needed base-devel git
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: makepkg --printsrcinfo
         run: |
           useradd -m builder
