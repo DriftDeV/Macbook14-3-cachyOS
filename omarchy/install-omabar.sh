@@ -27,6 +27,10 @@ SYNC=/usr/local/bin/omabar-theme-sync
 AGENT=/usr/local/bin/omabar-agent
 USER_UNITS=(omabar-theme-sync.service omabar-theme-sync.path omabar-agent.service)
 DEPS="cairo librsvg libinput"
+# Scorciatoia di Hyprland per il tasto "Registra" del pannello Command: Omarchy ha solo Alt+Stamp, che con Command
+# tenuto diventerebbe Super+Alt+Stamp (Hyprland somma i modificatori di tutte le tastiere).
+HYPR_MARK="-- omabar: registrazione dalla Touch Bar"
+HYPR_BIND='o.bind("SUPER + ALT + PRINT", "Registrazione schermo (Touch Bar)", "omarchy-capture-screenrecording --stop-recording || omarchy-menu toggle trigger.capture.screenrecord")'
 
 UNDO=0
 for a in "$@"; do
@@ -66,6 +70,9 @@ if [ "$UNDO" = 1 ]; then
     run rm -f "$UNIT" "$RULE" "$DROPIN" "$TMPFILES" "$SYNC" "$AGENT"
     run rmdir --ignore-fail-on-non-empty "$(dirname "$DROPIN")" 2>/dev/null || true
     run rm -rf "$L" "$SHARE" /run/omabar
+    if grep -qsF "$HYPR_MARK" "$USER_HOME/.config/hypr/bindings.lua"; then
+        as_user sed -i "/^$HYPR_MARK\$/{N;d}" "$USER_HOME/.config/hypr/bindings.lua"
+    fi
     run systemctl daemon-reload
     run udevadm control --reload
     ok "OmaBar tolto (restano /etc/omabar e la build in $OUT)."
@@ -117,6 +124,14 @@ run install -Dm755 "$BIN" "$L/omabar"
 # Stesso aggancio del tocco di tiny-dfr (hid-multitouch con la classe della Touch Bar): è generico.
 run install -Dm755 "$REPO_DIR/config/tiny-dfr/tiny-dfr-touch" "$L/touchbar-touch"
 run install -Dm644 "$SRC/config.toml" "$SHARE/config.toml"
+# Icone proprie (per esempio la tazza del tasto "Caffè"), cercate prima di quelle di Adwaita.
+for icon in "$SRC"/icons/*.svg; do run install -Dm644 "$icon" "$SHARE/icons/$(basename "$icon")"; done
+# Scorciatoia di Hyprland per "Registra" (vedi HYPR_MARK), una volta sola, nel file delle personalizzazioni.
+HYPR_FILE="$USER_HOME/.config/hypr/bindings.lua"
+if [ -f "$HYPR_FILE" ] && ! grep -qsF "$HYPR_MARK" "$HYPR_FILE"; then
+    if [ "$DRY_RUN" = 1 ]; then echo "[dry-run] aggiunge Super+Alt+Stamp (registrazione) a $HYPR_FILE"
+    else printf '\n%s\n%s\n' "$HYPR_MARK" "$HYPR_BIND" | as_user tee -a "$HYPR_FILE" >/dev/null; fi
+fi
 # Cartella della configurazione personale: OmaBar la guarda con inotify anche quando il file non c'è ancora.
 run install -d -m755 /etc/omabar
 # File personale scrivibile dall'utente: lo modifica MacBook Manager (scheda Touch Bar). Vuoto = tutto predefinito.

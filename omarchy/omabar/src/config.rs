@@ -25,7 +25,24 @@ pub struct Config {
 }
 
 fn default_lock() -> LayerCfg {
-    LayerCfg { name: "bloccato".into(), buttons: vec![ButtonCfg { clock: Some("%H:%M".into()), ..Default::default() }] }
+    LayerCfg {
+        name: "bloccato".into(),
+        hold: None,
+        buttons: vec![ButtonCfg { clock: Some("%H:%M".into()), ..Default::default() }],
+    }
+}
+
+/// Tasto da tenere premuto per vedere un livello.
+#[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hold {
+    #[serde(rename = "fn")]
+    Fn,
+    /// Command (Super), tenuto per un attimo e senza altri tasti.
+    #[serde(rename = "super")]
+    Super,
+    /// Command + Ctrl.
+    #[serde(rename = "super+ctrl")]
+    SuperCtrl,
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -87,6 +104,9 @@ impl Default for ThemeCfg {
 pub struct LayerCfg {
     #[serde(default)]
     pub name: String,
+    /// Tasto che mostra il livello. Il primo livello non ne ha; il secondo senza hold è quello di Fn (come prima).
+    #[serde(default)]
+    pub hold: Option<Hold>,
     pub buttons: Vec<ButtonCfg>,
 }
 
@@ -124,6 +144,16 @@ struct UserFile {
 }
 
 impl Config {
+    /// Tasto che mostra il livello `i` (None per il primo).
+    pub fn hold_of(&self, i: usize) -> Option<Hold> {
+        match (i, self.layers.get(i).and_then(|l| l.hold)) {
+            (0, _) => None,
+            (_, Some(h)) => Some(h),
+            (1, None) => Some(Hold::Fn),
+            _ => None,
+        }
+    }
+
     pub fn defaults() -> Config {
         toml::from_str(DEFAULT_TOML).expect("config.toml predefinito non valido")
     }
@@ -181,12 +211,13 @@ impl Config {
                 bail!("il livello {} non ha tasti", i + 1);
             }
             for (j, b) in layer.buttons.iter().enumerate() {
-                let faces = [b.label.is_some(), b.icon.is_some(), b.clock.is_some(), b.battery, b.media]
+                // icon + label insieme è ammesso: icona con la scritta accanto.
+                let faces = [b.label.is_some() || b.icon.is_some(), b.clock.is_some(), b.battery, b.media]
                     .iter()
                     .filter(|x| **x)
                     .count();
                 if faces > 1 {
-                    bail!("livello {}, tasto {}: una sola tra label, icon, clock, battery, media", i + 1, j + 1);
+                    bail!("livello {}, tasto {}: una sola tra label/icon, clock, battery, media", i + 1, j + 1);
                 }
                 if b.icon_playing.is_some() && b.icon.is_none() {
                     bail!("livello {}, tasto {}: icon_playing vuole anche icon", i + 1, j + 1);
@@ -198,6 +229,19 @@ impl Config {
                     bail!("livello {}, tasto {}: gap è solo un separatore (niente faccia, keys o width)", i + 1, j + 1);
                 }
             }
+        }
+        if self.layers[0].hold.is_some() || self.lock.hold.is_some() {
+            bail!("hold non vale per il primo livello né per [lock]");
+        }
+        let mut seen = Vec::new();
+        for i in 1..self.layers.len() {
+            let Some(h) = self.hold_of(i) else {
+                bail!("livello {}: serve hold = \"fn\", \"super\" o \"super+ctrl\"", i + 1);
+            };
+            if seen.contains(&h) {
+                bail!("livello {}: un altro livello usa già lo stesso hold", i + 1);
+            }
+            seen.push(h);
         }
         if self.display.brightness == 0 || self.display.min_brightness == 0 {
             bail!("display.brightness e display.min_brightness devono essere 1-255");
@@ -217,8 +261,20 @@ mod tests {
     fn default_config_is_valid() {
         let cfg = Config::defaults();
         cfg.validate().unwrap();
-        assert_eq!(cfg.layers.len(), 2);
+        assert_eq!(cfg.layers.len(), 4);
+        assert_eq!(cfg.hold_of(1), Some(Hold::Fn));
+        assert_eq!(cfg.hold_of(2), Some(Hold::Super));
+        assert_eq!(cfg.hold_of(3), Some(Hold::SuperCtrl));
         assert_eq!(cfg.layers[0].buttons[0].keys, vec![Key::Esc]);
+        // Mentre si tiene Command, Hyprland somma il Super fisico: ogni tasto dei due pannelli deve avere Super.
+        for l in &cfg.layers[2..] {
+            for b in &l.buttons {
+                assert!(b.keys.contains(&Key::LeftMeta), "{:?} senza LeftMeta", b.label);
+            }
+        }
+        for b in &cfg.layers[3].buttons {
+            assert!(b.keys.contains(&Key::LeftCtrl), "{:?} senza LeftCtrl", b.label);
+        }
         let keys: Vec<_> = cfg.layers[0].buttons.iter().flat_map(|b| b.keys.clone()).collect();
         assert!(keys.contains(&Key::IllumDown) && keys.contains(&Key::IllumUp));
     }
@@ -228,7 +284,7 @@ mod tests {
         let mut cfg = Config::defaults();
         Config::merge(&mut cfg, "[theme]\nbar = \"black\"\n").unwrap();
         assert_eq!(cfg.theme.bar, BarBackground::Black);
-        assert_eq!(cfg.layers.len(), 2);
+        assert_eq!(cfg.layers.len(), 4);
     }
 
     #[test]
@@ -236,6 +292,22 @@ mod tests {
         let mut cfg = Config::defaults();
         assert!(Config::merge(&mut cfg, "[[layer]]\nbuttons = []\n").is_err());
         assert!(Config::merge(&mut cfg, "[display]\nbrightnes = 3\n").is_err());
-        assert_eq!(cfg.layers.len(), 2);
+        assert_eq!(cfg.layers.len(), 4);
+    }
+
+    #[test]
+    fn holds_are_checked() {
+        let b = "buttons = [{ label = \"x\" }]\n";
+        let mut cfg = Config::defaults();
+        // vecchio formato: due livelli, il secondo è Fn
+        Config::merge(&mut cfg, &format!("[[layer]]\n{b}[[layer]]\n{b}")).unwrap();
+        assert_eq!(cfg.hold_of(1), Some(Hold::Fn));
+        // terzo livello senza hold, hold ripetuto, hold sul primo: no
+        assert!(Config::merge(&mut cfg, &format!("[[layer]]\n{b}[[layer]]\n{b}[[layer]]\n{b}")).is_err());
+        assert!(Config::merge(&mut cfg, &format!("[[layer]]\n{b}[[layer]]\nhold = \"super\"\n{b}[[layer]]\nhold = \"super\"\n{b}")).is_err());
+        assert!(Config::merge(&mut cfg, &format!("[[layer]]\nhold = \"fn\"\n{b}")).is_err());
+        // icona con scritta: sì; scritta con orologio: no
+        Config::merge(&mut cfg, "[[layer]]\nbuttons = [{ icon = \"a\", label = \"b\" }]\n").unwrap();
+        assert!(Config::merge(&mut cfg, "[[layer]]\nbuttons = [{ clock = \"%H\", label = \"b\" }]\n").is_err());
     }
 }

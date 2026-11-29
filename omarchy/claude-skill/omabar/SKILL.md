@@ -94,6 +94,20 @@ oppure il percorso di un SVG. Le icone si ricolorano con il tema (usate come mas
 Colori: vengono dal tema di Omarchy attivo e cambiano da soli con `omarchy theme set` (fondo `darker_background`,
 tasti `lighter_background`, premuto `accent`, testo `foreground`, batteria `green`/`red`). Non si scelgono nel file.
 
+## Pannelli di Command
+
+`hold = "super"` / `"super+ctrl"` / `"fn"` in un `[[layer]]` lo mostra tenendo quel tasto (Command dopo 0,3 s senza
+altri tasti). Mentre si tiene Command Hyprland somma il Super fisico ai tasti della barra: **ogni tasto di questi
+pannelli deve inviare una combinazione con `LeftMeta`** (e con `LeftCtrl` nel pannello super+ctrl), corrispondente a
+una scorciatoia vera (`omarchy menu keybindings --print`). `icon` + `label` insieme: icona con scritta.
+
+## Touch ID
+
+Le schermate di Touch ID (attesa del dito, registrazione, riconosciuta, rifiutata) non si configurano: OmaBar le
+mostra da solo quando il broker di T1Bridge scrive `/run/t1bridge/touch-id-state.json` (codice in `src/touchid.rs`,
+dettagli in `omarchy/omabar/README.md`). Anteprima: `omabar preview /tmp/t.png --touchid enroll:45 --at 1.2`
+(`auth`, `approve`, `enroll:N`, `retry`, `success`, `enrolled`, `stopped`; `--locked`).
+
 ## Modificare il codice (nuove funzioni)
 
 1. Codice in `@REPO@/omarchy/omabar/src/` (Rust): `bar.rs` disegno e tasti, `config.rs` formato, `main.rs` ciclo del

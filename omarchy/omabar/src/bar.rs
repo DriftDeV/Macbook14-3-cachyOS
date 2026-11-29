@@ -20,6 +20,8 @@ const RADIUS: f64 = 9.0;
 /// Separatore tra gruppi (gap = true): spazio fisso al posto della spaziatura normale.
 const GAP: f64 = 34.0;
 const ICON_SIZE: f64 = 36.0;
+/// Icona accanto alla scritta (icon + label).
+const ICON_LABEL_SIZE: f64 = 22.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rect {
@@ -33,6 +35,8 @@ enum Face {
     Spacer,
     Label(String),
     Icon(Handle, f64),
+    /// Icona con la scritta accanto (icon + label): per le funzioni poco note dei pannelli di Command.
+    IconLabel(Handle, f64, String),
     /// Icona non trovata: si mostra il nome, così l'errore si vede sulla barra.
     MissingIcon(String),
     Clock(String, Locale),
@@ -55,7 +59,15 @@ pub struct Button {
 
 impl Button {
     fn new(cfg: &ButtonCfg) -> Button {
-        let face = if let Some(l) = &cfg.label {
+        let face = if let (Some(name), Some(l)) = (&cfg.icon, &cfg.label) {
+            match load_icon(name) {
+                Some(h) => Face::IconLabel(h, cfg.icon_size.unwrap_or(ICON_LABEL_SIZE), l.clone()),
+                None => {
+                    eprintln!("omabar: icona {name} non trovata");
+                    Face::Label(l.clone())
+                }
+            }
+        } else if let Some(l) = &cfg.label {
             Face::Label(l.clone())
         } else if let Some(name) = &cfg.icon {
             match load_icon(name) {
@@ -304,6 +316,31 @@ fn centered_text(c: &Context, r: Rect, text: &str, f: Font) {
     text::centered(c, &text::layout(c, text, f), r.x, r.y, r.w, r.h);
 }
 
+/// Icona simbolica usata come maschera: prende il colore del tema.
+fn draw_icon(c: &Context, handle: &Handle, x: f64, y: f64, size: f64, fg: crate::theme::Rgb) {
+    c.push_group();
+    handle.render_document(c, &Rectangle::new(x, y, size, size)).ok();
+    if let Ok(pattern) = c.pop_group() {
+        fg.set(c);
+        c.mask(&pattern).ok();
+    }
+}
+
+/// Icona + scritta, centrate insieme nel tasto; la scritta si accorcia con "…" se non entra.
+fn draw_icon_label(c: &Context, handle: &Handle, size: f64, label: &str, r: Rect, o: &DrawOpts, fg: crate::theme::Rgb) {
+    const GAP: f64 = 6.0;
+    let pad = 6.0;
+    let font = o.font().sized((o.font_size * 0.66).round());
+    let max = (r.w - 2.0 * pad - size - GAP).max(0.0);
+    let l = text::fitted(c, label, font, max);
+    let (ink, _) = l.pixel_extents();
+    let tw = ink.width() as f64;
+    let x0 = (r.x + (r.w - size - GAP - tw) / 2.0).round();
+    draw_icon(c, handle, x0, (r.y + (r.h - size) / 2.0).round(), size, fg);
+    fg.set(c);
+    text::centered(c, &l, x0 + size + GAP, r.y, tw, r.h);
+}
+
 fn draw_face(c: &Context, face: &Face, r: Rect, o: &DrawOpts, fg: crate::theme::Rgb) {
     fg.set(c);
     match face {
@@ -311,6 +348,7 @@ fn draw_face(c: &Context, face: &Face, r: Rect, o: &DrawOpts, fg: crate::theme::
         Face::Label(t) => centered_text(c, r, t, o.font()),
         Face::MissingIcon(name) => centered_text(c, r, name, o.font().sized(12.0)),
         Face::Clock(fmt, loc) => centered_text(c, r, &Local::now().format_localized(fmt, *loc).to_string(), o.font()),
+        Face::IconLabel(handle, size, label) => draw_icon_label(c, handle, *size, label, r, o, fg),
         Face::Icon(handle, size) => {
             let x = (r.x + (r.w - size) / 2.0).round();
             let y = (r.y + (r.h - size) / 2.0).round();

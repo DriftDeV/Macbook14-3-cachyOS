@@ -171,7 +171,8 @@ def _table(name, data, keys_order):
 
 
 def _layer(header, layer):
-    return [header, "name = %s" % _q(layer.get("name", "")), "buttons = ["] + \
+    hold = ["hold = %s" % _q(layer["hold"])] if layer.get("hold") else []
+    return [header, "name = %s" % _q(layer.get("name", ""))] + hold + ["buttons = ["] + \
         [_button(b) for b in layer.get("buttons", [])] + ["]"]
 
 

@@ -117,11 +117,16 @@ class LayerEditor(QWidget):
 
     def set_layer(self, layer):
         self.name.setText(layer.get("name", ""))
+        # Tasto che mostra il livello (fn, super, super+ctrl): non si modifica qui, ma va conservato.
+        self.hold = layer.get("hold")
         self.buttons = [dict(b) for b in layer.get("buttons", [])]
         self._fill(0)
 
     def layer(self):
-        return {"name": self.name.text(), "buttons": [dict(b) for b in self.buttons]}
+        out = {"name": self.name.text(), "buttons": [dict(b) for b in self.buttons]}
+        if getattr(self, "hold", None):
+            out["hold"] = self.hold
+        return out
 
     def _fill(self, row):
         self.loading = True
@@ -317,7 +322,7 @@ class OmaBarEditor(QScrollArea):
         lay.addWidget(look)
 
         # --- tasti
-        keys = QGroupBox("Tasti (il primo livello è quello normale, il secondo compare tenendo premuto Fn)")
+        keys = QGroupBox("Tasti (il primo livello è quello normale; gli altri compaiono tenendo premuto Fn, Command o Command+Ctrl)")
         kl = QVBoxLayout(keys)
         self.layer_tabs = QTabWidget()
         self.layer_tabs.setMinimumHeight(340)  # le schede si aggiungono dopo: senza minimo resta schiacciata
@@ -395,7 +400,9 @@ class OmaBarEditor(QScrollArea):
 
     def _retitle(self):
         for i, ed in enumerate(self.layer_eds):
-            title = "Normale" if i == 0 else ("Con Fn" if i == 1 else "Livello %d" % (i + 1))
+            hold = getattr(ed, "hold", None) or ("fn" if i == 1 else None)
+            title = "Normale" if i == 0 else {"fn": "Con Fn", "super": "Con Command",
+                                              "super+ctrl": "Con Command+Ctrl"}.get(hold, "Livello %d" % (i + 1))
             idx = self.layer_tabs.indexOf(ed)
             if idx < 0:
                 self.layer_tabs.insertTab(i, ed, title)

@@ -17,8 +17,10 @@ path = "/run/omabar/theme.toml"
 bar = "theme"         # "theme": fondo dal tema; "black": nero vero (consuma meno, nessun burn-in del fondo)
 outlines = true       # false: i tasti a riposo non hanno sfondo, solo icona o testo
 
-# Livelli: il primo è quello normale, il secondo compare tenendo premuto Fn.
-# Ogni tasto ha una sola faccia: label, icon (nome di un'icona simbolica o percorso di un SVG), clock (formato
+# Livelli: il primo è quello normale; gli altri compaiono tenendo premuto il tasto scritto in hold: "fn",
+# "super" (Command, dopo un attimo e senza altri tasti) o "super+ctrl". Un secondo livello senza hold è quello di Fn.
+# Ogni tasto ha una sola faccia: label, icon (nome di un'icona simbolica o percorso di un SVG), icon + label
+# insieme (icona con la scritta accanto), clock (formato
 # strftime) oppure battery = true; senza faccia è uno spazio vuoto, gap = true un separatore stretto tra gruppi. keys sono i tasti inviati al tocco
 # (nomi di input-linux: Esc, F1, VolumeUp, PlayPause, ...). width = quanti posti occupa (anche 1.5).
 # media = true mostra il brano in riproduzione (da omabar-agent); icon_playing sostituisce icon mentre un lettore
@@ -44,6 +46,7 @@ buttons = [
 
 [[layer]]
 name = "tasti funzione"
+hold = "fn"
 buttons = [
   { label = "esc", keys = ["Esc"] },
   { label = "F1", keys = ["F1"] },
@@ -58,6 +61,50 @@ buttons = [
   { label = "F10", keys = ["F10"] },
   { label = "F11", keys = ["F11"] },
   { label = "F12", keys = ["F12"] },
+]
+
+# Pannello Command: funzioni di Omarchy scomode o impossibili da tastiera (il MacBook non ha il tasto Stamp).
+# Mentre si tiene Command, Hyprland somma il Super della tastiera vera ai tasti della barra: per questo ogni tasto
+# invia una combinazione che contiene già LeftMeta (Super). La registrazione usa Super+Alt+Stamp, che Omarchy non ha:
+# va aggiunta in ~/.config/hypr/bindings.lua (lo fa install-omabar.sh, vedi README).
+[[layer]]
+name = "command"
+hold = "super"
+buttons = [
+  { icon = "open-menu-symbolic", label = "Menu", keys = ["LeftMeta", "Space"] },
+  { icon = "view-app-grid-symbolic", label = "App", keys = ["LeftMeta", "LeftAlt", "Space"] },
+  { icon = "preferences-desktop-keyboard-shortcuts-symbolic", label = "Tasti", keys = ["LeftMeta", "K"] },
+  { icon = "camera-photo-symbolic", label = "Cattura", keys = ["LeftMeta", "LeftCtrl", "LeftAlt", "C"] },
+  { icon = "media-record-symbolic", label = "Registra", keys = ["LeftMeta", "LeftAlt", "Print"] },
+  { icon = "insert-text-symbolic", label = "OCR", keys = ["LeftMeta", "LeftCtrl", "Print"] },
+  { icon = "color-select-symbolic", label = "Colore", keys = ["LeftMeta", "Print"] },
+  { icon = "notifications-disabled-symbolic", label = "Silenzio", keys = ["LeftMeta", "LeftCtrl", "LeftAlt", "Comma"] },
+  { icon = "omabar-coffee-symbolic", label = "Caffè", keys = ["LeftMeta", "LeftCtrl", "I"] },
+  { icon = "zoom-in-symbolic", label = "Zoom", keys = ["LeftMeta", "LeftCtrl", "Z"] },
+  { icon = "edit-paste-symbolic", label = "Appunti", keys = ["LeftMeta", "LeftCtrl", "V"] },
+  { icon = "face-smile-symbolic", label = "Emoji", keys = ["LeftMeta", "LeftCtrl", "E"] },
+  { icon = "accessories-calculator-symbolic", label = "Calcola", keys = ["LeftMeta", "LeftShift", "Q"] },
+  { icon = "window-close-symbolic", label = "Chiudi", keys = ["LeftMeta", "W"] },
+  { icon = "view-fullscreen-symbolic", label = "Intero", keys = ["LeftMeta", "F"] },
+  { icon = "view-restore-symbolic", label = "Mobile", keys = ["LeftMeta", "T"] },
+]
+
+# Pannello Command + Ctrl: i pannelli di sistema di Omarchy (tutti su Super+Ctrl).
+[[layer]]
+name = "command + ctrl"
+hold = "super+ctrl"
+buttons = [
+  { icon = "audio-speakers-symbolic", label = "Audio", keys = ["LeftMeta", "LeftCtrl", "A"] },
+  { icon = "bluetooth-active-symbolic", label = "Bluetooth", keys = ["LeftMeta", "LeftCtrl", "B"] },
+  { icon = "network-wireless-symbolic", label = "Rete", keys = ["LeftMeta", "LeftCtrl", "N"] },
+  { icon = "video-display-symbolic", label = "Schermo", keys = ["LeftMeta", "LeftCtrl", "D"] },
+  { icon = "power-profile-balanced-symbolic", label = "Energia", keys = ["LeftMeta", "LeftCtrl", "P"] },
+  { icon = "applications-system-symbolic", label = "Hardware", keys = ["LeftMeta", "LeftCtrl", "H"] },
+  { icon = "alarm-symbolic", label = "Promemoria", keys = ["LeftMeta", "LeftCtrl", "R"] },
+  { icon = "preferences-desktop-wallpaper-symbolic", label = "Sfondo", keys = ["LeftMeta", "LeftCtrl", "Space"] },
+  { icon = "x-office-calendar-symbolic", label = "Calendario", keys = ["LeftMeta", "LeftCtrl", "LeftAlt", "D"] },
+  { icon = "weather-few-clouds-symbolic", label = "Meteo", keys = ["LeftMeta", "LeftCtrl", "LeftAlt", "W"] },
+  { icon = "system-lock-screen-symbolic", label = "Blocca", keys = ["LeftMeta", "LeftCtrl", "L"] },
 ]
 
 # Sessione bloccata: questo livello sostituisce gli altri e non invia tasti (niente F1-F12 o media sulla schermata
