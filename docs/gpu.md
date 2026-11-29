@@ -34,7 +34,7 @@ schermo sulla Intel basta `gpu-power-prefs`, OpenCore non serve** (riga "Solo `g
 | Prova | Esito |
 |---|---|
 | Solo `SignalAppleOS` (`gpu-power-prefs` = `00 00 00 00`) | nulla cambia: `vga_switcheroo` `DIS:+:Pwr`, `IGD: :Pwr`, i915 senza eDP (`disabling eDP`) |
-| **Solo `gpu-power-prefs` = `01`, senza OpenCore** (Limine diretto; 26/11/2026, Omarchy, kernel 7.2.15) | **schermo sulla Intel**: `eDP-1` di i915 collegato (2880×1800, "Apple Computer Inc Color LCD"), `boot_vga` Intel = 1, `fbcon: i915drmfb is primary`; Hyprland disegna sulla Intel (vede anche un `eDP-2` fantasma di amdgpu a 0×0) |
+| **Solo `gpu-power-prefs` = `01`, senza OpenCore** (Limine diretto; 26/11/2026, Omarchy, kernel 7.2.15) | **schermo sulla Intel**: `eDP-1` di i915 collegato (2880×1800, "Apple Computer Inc Color LCD"), `boot_vga` Intel = 1, `fbcon: i915drmfb is primary`; Hyprland vede anche un `eDP-2` fantasma di amdgpu a 0×0; **correzione [F]: senza `AQ_DRM_DEVICES` Hyprland componeva sulla Radeon** e copiava alla Intel (vedi sotto) |
 | `SignalAppleOS` + `gpu-power-prefs` = `01 00 00 00` (come `gpu-switch -i`), riavvio da OpenCore | **i915 `eDP-1` collegato e attivo**, `boot_vga` Intel = 1, `fbcon: i915drmfb is primary`; **KWin disegna con la Intel** (`Mesa Intel HD Graphics 630`); `card2-eDP-2` collegato ma spento (`EDID err` di amdgpu, innocuo) |
 
 Variabile scritta da Linux (`/sys/firmware/efi/efivars/gpu-power-prefs-fa4ce28d-b62f-4c99-9cc3-6815686e30f9`, 8 byte:
@@ -74,6 +74,24 @@ di KDE la cambiano (scrivono `gmux_backlight`, regolata dal chip gmux e non dall
   lo disattiva (`hl.monitor({output=…, disabled=true})`) e lo rifà dopo `configreloaded`/`monitoradded` (provato).
   Se un connettore disattivato da lì riceve EDID o modalità, lo riattiva con `hyprctl reload` (provato con
   `HYPR_PHANTOM_TEST_REAL=eDP-2 hypr-phantom-display --once`: riacceso, e non rispento finché resta "vero").
+- **Cursore a scatti in Hyprland: composizione sulla Radeon con il pannello sulla Intel [F] (26/11/2026)**: Aquamarine
+  prende come GPU principale la prima elencata (`card0` = Radeon) e la Intel diventa "secondary renderer": ogni frame
+  è disegnato sulla Radeon in buffer lineari (`GBM: Buffer is marked as multigpu, forcing linear`) e copiato alla Intel.
+  Misura su 5 s da fdinfo, a batteria (Radeon `save`: 320 MHz core, 300 MHz memoria): Hyprland 63 % del motore gfx
+  della Radeon + Brave 30 % (Radeon satura), Hyprland 10 % della Intel solo per la copia; libinput segnala "event
+  processing lagging behind by 30-75 ms". Correzione: `omarchy/hypr-gpu-order`, frammento di uwsm installato in
+  `/etc/xdg/uwsm/env-hyprland.d/50-macbookpro14-3-gpu` (passo `hyprland`): a ogni accesso mette per prima in
+  `AQ_DRM_DEVICES` la GPU PCI con l'eDP collegato e con EDID, poi le altre PCI (Touch Bar esclusa); se la variabile è già
+  impostata non tocca niente. **Provato dopo il rientro [F]**: `AQ_DRM_DEVICES=/dev/dri/card1:/dev/dri/card0`,
+  `gpu /dev/dri/card1 becomes primary drm`, renderer Intel HD 630; Radeon a riposo (`gpu_busy_percent` 0), niente più
+  copia tra GPU; Hyprland 52 % del motore render della Intel (a 1 GHz) con una scheda di Brave che ridisegna di continuo,
+  CPU di Hyprland da ~25 % a ~13 %; nel log un solo "lagging behind" (29 ms, all'avvio della sessione). Fluidità del
+  cursore: fluido, confermato dall'utente. Uscite USB-C (sulla Radeon) con la copia Intel → Radeon: [NV].
+  Riconoscimento della GPU del pannello: eDP "connected" con EDID (punti 2) + `boot_vga` = 1 (punto 1), vince il
+  punteggio più alto; nessun indizio → variabile non impostata (comportamento predefinito). Con lo schermo sulla Radeon
+  (avvio -1 del 26/11: `fbcon: amdgpudrmfb is primary`, i915 "disabling eDP", quindi niente `card1-eDP-1`) sceglie la
+  Radeon: simulato con un sysfs finto, insieme a numeri delle schede invertiti e indizi contrastanti; prova reale
+  dopo un avvio in modalità Radeon: [NV].
 - Attributi della variabile dopo l'avvio: `07 00 00 80` (il firmware aggiunge il bit 31), valore `01 00 00 00`.
 - `install [--from DIR] [--rebuild] [--gpu …]`: se `EFI/OC` manca (per esempio dopo l'installatore di Omarchy, che
   cancella la ESP) lo rimette da una copia (`--from`, per esempio `efi-backup/EFI/OC` della chiavetta) oppure lo

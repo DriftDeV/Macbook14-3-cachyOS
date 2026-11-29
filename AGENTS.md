@@ -120,6 +120,9 @@ personalizzata con kext signing disattivato). L'utente scrive in italiano: rispo
   seconda GPU di KWin): l'utente non vuole spegnerla (romperebbe le uscite e il resto). Sospensione e uscite esterne da
   riprovare. **Correzione 26/11/2026 [F]: basta `gpu-power-prefs=01`, anche SENZA OpenCore** (avvio Limine diretto,
   schermo su i915); "senza OpenCore la Intel resta cieca" era un'inferenza falsa.
+  **Hyprland deve comporre sulla GPU del pannello [F] (26/11/2026)**: di suo Aquamarine prende la Radeon (card0) e copia
+  ogni frame alla Intel (Radeon satura, cursore a scatti a batteria). `omarchy/hypr-gpu-order` (uwsm, passo `hyprland`)
+  imposta `AQ_DRM_DEVICES` con la GPU dell'eDP vero per prima: provato, Radeon a riposo. Dettagli in `docs/gpu.md`.
 - **Consumi [F]** (`docs/power.md`): unica leva netta a riposo = Radeon `manual`+`POWER_SAVING`+PCIe 2,5 GT/s (-1,5 W);
   `scripts/install-power.sh` la applica a batteria. Slider KDE e turbo non cambiano nulla a riposo. ~18 W ≈ 4 h.
 - **Touch ID [F]** (24/11/2026): `scripts/install-touchid.sh` (install/status/import/undo, passo `touchid` di `install.sh`

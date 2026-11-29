@@ -1,0 +1,51 @@
+# MacBookPro14,3 — ordine delle GPU per Hyprland (frammento sorgente di uwsm, POSIX sh).
+# Installato da install.sh (passo hyprland) in /etc/xdg/uwsm/env-hyprland.d/50-macbookpro14-3-gpu.
+#
+# Aquamarine usa come GPU principale (quella che compone) la prima che il kernel elenca: qui la
+# Radeon (card0), anche quando il pannello interno è sulla Intel (gpu-power-prefs=01). Allora ogni
+# frame viene disegnato sulla Radeon in buffer lineari e copiato alla Intel: Radeon satura e cursore
+# a scatti, soprattutto a batteria (misurato il 26/11/2026: Hyprland 63 % della Radeon + 10 % della
+# Intel solo per la copia).
+#
+# Qui, a ogni accesso, si mette per prima la GPU PCI che pilota il pannello interno, poi le altre GPU
+# PCI; la Touch Bar (appletbdrm, su USB) resta fuori. Come si riconosce la GPU del pannello:
+#   1. ha un eDP "connected" CON un EDID. Schermo sulla Intel: eDP-1 di i915 (la Radeon espone un
+#      eDP-2 fantasma "connected" ma senza EDID). Schermo sulla Radeon: eDP-2 di amdgpu (i915 non crea
+#      proprio l'eDP: "failed to retrieve link info, disabling eDP").
+#   2. a parità (o se nessun eDP ha un EDID), quella con boot_vga = 1, cioè la GPU che il firmware ha
+#      usato per lo schermo all'avvio (segue gpu-power-prefs).
+# Se AQ_DRM_DEVICES è già impostata non si tocca niente. Effetto solo dal prossimo accesso alla sessione.
+# MBP_HYPR_GPU_SYSFS sostituisce /sys/class/drm solo per le prove.
+
+if [ -z "${AQ_DRM_DEVICES:-}" ]; then
+	__mbp_sys="${MBP_HYPR_GPU_SYSFS:-/sys/class/drm}"
+	__mbp_best=''
+	__mbp_best_score=-1
+	__mbp_all=''
+	for __mbp_card in "$__mbp_sys"/card[0-9]*; do
+		case "${__mbp_card##*/}" in *-*) continue ;; esac
+		[ "$(basename "$(readlink -f "$__mbp_card/device/subsystem")")" = pci ] || continue
+		__mbp_score=0
+		for __mbp_conn in "$__mbp_card"-eDP-*; do
+			[ -e "$__mbp_conn/status" ] || continue
+			if [ "$(cat "$__mbp_conn/status" 2>/dev/null)" = connected ] \
+				&& [ "$(wc -c < "$__mbp_conn/edid" 2>/dev/null || echo 0)" -gt 0 ]; then
+				__mbp_score=2
+			fi
+		done
+		[ "$(cat "$__mbp_card/device/boot_vga" 2>/dev/null)" = 1 ] && __mbp_score=$((__mbp_score + 1))
+		if [ "$__mbp_score" -gt "$__mbp_best_score" ]; then
+			__mbp_best="/dev/dri/${__mbp_card##*/}"
+			__mbp_best_score=$__mbp_score
+		fi
+		__mbp_all="$__mbp_all /dev/dri/${__mbp_card##*/}"
+	done
+	if [ "$__mbp_best_score" -gt 0 ]; then
+		AQ_DRM_DEVICES="$__mbp_best"
+		for __mbp_card in $__mbp_all; do
+			[ "$__mbp_card" = "$__mbp_best" ] || AQ_DRM_DEVICES="$AQ_DRM_DEVICES:$__mbp_card"
+		done
+		export AQ_DRM_DEVICES
+	fi
+	unset __mbp_sys __mbp_best __mbp_best_score __mbp_all __mbp_card __mbp_conn __mbp_score
+fi

@@ -215,7 +215,8 @@ step_touchbar_display() {
     log "Modalità display salvata (renderer fnstrip): parte al prossimo avvio."
 }
 
-# Hyprland: con lo schermo sulla Intel la Radeon lascia un eDP "collegato" senza modalità che Hyprland mostra a 0x0.
+# Hyprland: con lo schermo sulla Intel la Radeon lascia un eDP "collegato" senza modalità che Hyprland mostra a 0x0;
+# inoltre Aquamarine comporrebbe sulla Radeon (prima GPU elencata) e copierebbe ogni frame alla Intel.
 step_hyprland() {
     if [ "$DESKTOP" != hyprland ]; then log "Non è Hyprland: niente da fare."; return 0; fi
     run install -Dm755 "$REPO_DIR/omarchy/hypr-phantom-display" /usr/local/bin/hypr-phantom-display
@@ -223,6 +224,9 @@ step_hyprland() {
     run systemctl --global enable hypr-phantom-display.service
     as_user systemctl --user daemon-reload || true
     as_user systemctl --user restart hypr-phantom-display.service || true
+    # Hyprland compone sulla GPU del pannello interno (niente copia Radeon -> Intel a ogni frame).
+    run install -Dm644 "$REPO_DIR/omarchy/hypr-gpu-order" /etc/xdg/uwsm/env-hyprland.d/50-macbookpro14-3-gpu
+    log "Ordine delle GPU di Hyprland: effetto dal prossimo accesso alla sessione."
 }
 
 # OmaBar (omarchy/): renderer che segue il tema di Omarchy. Solo su Omarchy, dove diventa il renderer scelto.
@@ -283,7 +287,7 @@ run_step bluetooth "Bluetooth (audio delle chiamate)" step_bluetooth
 run_step touchbar-display "Touch Bar, modalità display (T1Bridge, webcam, fnstrip)" step_touchbar_display
 run_step tiny-dfr "Touch Bar, renderer alternativo tiny-dfr" step_tiny_dfr
 run_step omabar "Touch Bar, renderer OmaBar (solo Omarchy)" step_omabar
-run_step hyprland "Hyprland: schermo fantasma della Radeon disattivato (solo Hyprland)" step_hyprland
+run_step hyprland "Hyprland: schermo fantasma della Radeon disattivato e composizione sulla GPU del pannello (solo Hyprland)" step_hyprland
 run_step touchid "Touch ID (T1Bridge: rete privata, xART, broker, fprintd)" step_touchid
 run_step kernel "Driver per i kernel futuri e guardia del firmware del T1" step_kernel
 run_step manager "MacBook Manager (stato e azioni rapide, GUI)" step_manager

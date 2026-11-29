@@ -186,6 +186,8 @@ all'accensione. Da qui in poi la guardia installata da `install.sh` lo controlla
 - Con lo schermo sulla Intel la Radeon lascia uno schermo "fantasma" (0×0) che Hyprland vedrebbe: il passo `hyprland`
   di `install.sh` installa un servizio che lo disattiva, solo dopo aver controllato che sia davvero vuoto (mai lo schermo
   vero né la Touch Bar) e lo riaccende da solo se diventa uno schermo vero. `hypr-phantom-display --check` spiega cosa vede.
+- Lo stesso passo fa comporre Hyprland sulla GPU del pannello interno (`AQ_DRM_DEVICES`, scelto a ogni accesso): senza,
+  Hyprland disegna sulla Radeon e copia ogni frame alla Intel, con il cursore a scatti (soprattutto a batteria).
 - Icona del manager, renderer della Touch Bar e limite FPS partono con la sessione di systemd (uwsm). Se non partono,
   aggiungi `macbook-manager gui --tray` all'avvio (in `~/.config/hypr/autostart.lua`).
 
