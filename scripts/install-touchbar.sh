@@ -75,6 +75,7 @@ if [ "$DEST" != "/usr/src/$PKGNAME-$PKGVER" ]; then
     mv "$DEST" "/usr/src/$PKGNAME-$PKGVER"
 fi
 
+dkms_purge "$PKGNAME" "$PKGVER"
 dkms add "$PKGNAME/$PKGVER"
 for k in /usr/lib/modules/*/; do
     kv="$(basename "$k")"

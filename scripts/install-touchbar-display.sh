@@ -70,7 +70,7 @@ for f in t1-touchbar-hw t1-touchbar; do [ -x "$BUILD/$f" ] || nobuild "Manca $BU
 
 log "Driver con DKMS, per ogni kernel installato (la webcam con i sorgenti uvcvideo del kernel, da kernel.org)"
 for p in $DKMS_PKGS; do
-    if dkms status "$p/$VER" 2>/dev/null | grep -q .; then run dkms remove "$p/$VER" --all >/dev/null 2>&1 || true; fi
+    dkms_purge "$p" "$VER"
     run rm -rf "/usr/src/$p-$VER"
     run cp -a "$REPO_DIR/dkms/$p" "/usr/src/$p-$VER"
     run install -m755 "$REPO_DIR/scripts/kernel-src.sh" "/usr/src/$p-$VER/kernel-src.sh"

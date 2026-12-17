@@ -48,10 +48,10 @@ PKGVER="$(sed -n 's/^PACKAGE_VERSION="\(.*\)"$/\1/p' "$WORK/src/dkms.conf")"
 [ -n "$PKGNAME" ] && [ -n "$PKGVER" ] || die "dkms.conf del fork illeggibile."
 
 # Rimuove installazioni precedenti (anche quella dello script upstream, che usa un link simbolico).
-if dkms status "$PKGNAME/$PKGVER" 2>/dev/null | grep -q .; then
+if [ -n "$(dkms status "$PKGNAME/$PKGVER" 2>/dev/null)" ]; then
     log "Rimuovo la versione DKMS precedente $PKGNAME/$PKGVER"
-    dkms remove "$PKGNAME/$PKGVER" --all >/dev/null 2>&1 || true
 fi
+dkms_purge "$PKGNAME" "$PKGVER"
 rm -rf "/usr/src/$PKGNAME-$PKGVER"
 cp -a "$WORK/src" "/usr/src/$PKGNAME-$PKGVER"
 dkms add "$PKGNAME/$PKGVER"
