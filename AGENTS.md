@@ -36,7 +36,7 @@ personalizzata con kext signing disattivato). L'utente scrive in italiano: rispo
 | Percorso | Contenuto |
 |---|---|
 | `install.sh` | post-installazione su CachyOS **o Omarchy** appena installato (riconosce il sistema: OmaBar e iwd su Omarchy, fnstrip/NM/KWin su KDE), **senza domande** (dal 25/11/2026): installa tutto (display con fnstrip predefinito + tiny-dfr inattivo, Touch ID, DSP audio, manager, Wi-Fi); modalità e renderer si scelgono da MacBook Manager. `--only/--skip`, riepilogo, registro in `/var/log/macbookpro14-3-install.log`; prima `--dry-run` (16 passi ok in prova) |
-| `cachyos/` | **solo CachyOS/KDE** (dal 26/11/2026): `macos/prepare.sh` (da macOS: backup, download ISO, ridimensiona APFS, crea `COSLIVE` + partizione Linux, estrae ISO), `kde/` (drop-in KWin anti-MangoHud) |
+| `cachyos/` | **solo CachyOS/KDE** (dal 26/11/2026): `prepare-usb.sh` (17/12/2026, **non provato**: chiavetta da macOS o Linux con la ISO di CachyOS scaricata e verificata, `archisolabel=CACHYOS`, copia verificata di `EFI/APPLE`+`EFI/OC` con `ripristina.sh` solo se gira su un MacBookPro14,3 o con `--efi-from`, Wi-Fi della live, tar della repo con le patch; prepara tutto prima di formattare; `--download-only`), `macos/prepare.sh` (da macOS: backup, download ISO, ridimensiona APFS, crea `COSLIVE` + partizione Linux, estrae ISO), `kde/` (drop-in KWin anti-MangoHud) |
 | `omarchy/` | **solo Omarchy/Hyprland**: `prepare-usb.sh` (chiavetta da macOS o Linux: ISO estratta con `archisolabel=OMARCHY`, copia verificata di `EFI/APPLE`+`EFI/OC` con `ripristina.sh`, Wi-Fi della live, tar della repo; `--embed-wifi` ricostruisce `airootfs.sfs`), `wifi-live.sh`, `omabar/`, `install-omabar.sh`, `claude-skill/omabar/` |
 | `.github/` | CI: sintassi + ShellCheck (`--severity=warning`) di tutti gli script con shebang, bash 3.2 su macOS, Python, OmaBar (build/test/anteprima in Arch), driver DKMS contro `linux` e `linux-lts` di Arch (`.github/scripts/build-drivers.sh`), `makepkg --printsrcinfo` |
 | `scripts/` | `lib.sh`, `backup-esp.sh`, `install-touchbar.sh`, `install-audio.sh`, `install-audio-dsp.sh` (pkgs bankstown-lv2 + mbp143-audio con makepkg da utente), `install-wifi.sh`, `install-wifi-nvram.sh`, `install-sleep.sh`, `sleep-test.sh`, `install-power.sh`, `install-bt.sh`, `bt-sco-route.py`, `build-t1bridge.sh`, `install-touchbar-display.sh`, `touchbar-mode.sh`, `install-fnstrip.sh`, `kernel-src.sh` (sorgenti del kernel esatto da kernel.org per i moduli DKMS), `t1-reenumerate.sh`, `install-manager.sh`, `install-touchid.sh`, `install-tiny-dfr.sh`, `touchid-pam.sh`, `fix-chromium-gpu.sh` (app Chromium/Electron: `AMD_DEBUG=notiling` su Wayland, da utente) |
@@ -48,7 +48,7 @@ personalizzata con kext signing disattivato). L'utente scrive in italiano: rispo
 
 ## Regole per chi lavora qui
 
-1. **Sicurezza dei dischi.** `cachyos/macos/prepare.sh` e `omarchy/prepare-usb.sh --execute` modifica le partizioni di questo Mac. Non lanciarlo con
+1. **Sicurezza dei dischi.** `cachyos/macos/prepare.sh`, `cachyos/prepare-usb.sh` e `omarchy/prepare-usb.sh --execute` modificano le partizioni di questo Mac (o cancellano la chiavetta indicata). Non lanciarlo con
    `--execute` di tua iniziativa: serve una richiesta esplicita dell'utente nella chat, backup fatto e
    alimentatore collegato. Le conferme scritte (`RIDIMENSIONA`, `ROLLBACK`) le scrive l'utente, non tu.
    Non cancellare mai la ESP di macOS (`disk0s1`, su Linux `nvme0n1p1`): contiene il firmware T1 (Touch Bar, webcam, ALS).

@@ -30,13 +30,15 @@ jobs:
       - name: Sintassi con /bin/bash 3.2
         run: |
           /bin/bash --version | head -1
-          for f in cachyos/macos/prepare.sh omarchy/prepare-usb.sh; do /bin/bash -n "$f"; done
+          for f in cachyos/macos/prepare.sh cachyos/prepare-usb.sh omarchy/prepare-usb.sh; do /bin/bash -n "$f"; done
       - name: Aiuto e rifiuto del disco interno
         run: |
           /bin/bash omarchy/prepare-usb.sh --help
           mkdir -p iso/boot/grub && echo 'linux /x archisosearchuuid=1' > iso/boot/grub/grub.cfg
           tar -cf fake.iso --format iso9660 -C iso .
           if /bin/bash omarchy/prepare-usb.sh --iso fake.iso --device disk0; then echo "disk0 accettato!"; exit 1; fi
+          /bin/bash cachyos/prepare-usb.sh --help
+          if /bin/bash cachyos/prepare-usb.sh --iso fake.iso --device disk0; then echo "disk0 accettato (cachyos)!"; exit 1; fi
 
   python:
     runs-on: ubuntu-latest

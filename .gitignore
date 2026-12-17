@@ -11,3 +11,6 @@ pkgs/*/*/
 omarchy/omabar/target/
 # I sorgenti di OmaBar fanno parte della repo (la regola src/ sopra è per i sorgenti scaricati).
 !omarchy/omabar/src/
+
+# App macOS: artefatti di build di SwiftPM
+macos-app/.build/
